@@ -1,0 +1,61 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Student Certificate Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">Certificate Portal</a>
+      <nav>
+        <a class="nav-link active" href="/">Student Lookup</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section class="card hero-card">
+      <h1>Find Your Certificate</h1>
+      <p class="subtitle">
+        Enter the unique Certificate ID provided by your institution to view and download your certificate.
+      </p>
+
+      <form id="lookup-form" class="search-form" autocomplete="off">
+        <input
+          id="cert-id-input"
+          type="text"
+          placeholder="e.g. TXT-2026-AB12CD"
+          aria-label="Certificate ID"
+          required
+        />
+        <button type="submit" class="btn btn-primary" id="search-btn">Search</button>
+      </form>
+
+      <div id="status-message" class="status hidden" role="status"></div>
+    </section>
+
+    <section id="result-card" class="card result-card hidden">
+      <div class="result-header">
+        <div>
+          <span class="badge" id="res-cert-id"></span>
+          <h2 id="res-student-name"></h2>
+          <p class="meta">
+            <span id="res-course-name"></span> &middot; Issued: <span id="res-issue-date"></span>
+          </p>
+        </div>
+        <div class="result-actions">
+          <a id="open-btn" class="btn btn-secondary" href="#" target="_blank" rel="noopener">Open File</a>
+          <a id="download-btn" class="btn btn-success" href="#" download>Download Certificate</a>
+        </div>
+      </div>
+
+      <div id="preview-container" class="preview-container"></div>
+    </section>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/student.js') }}"></script>
+</body>
+</html>

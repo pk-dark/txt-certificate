@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Admin Panel - Certificate Portal</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/style.css') }}" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="container topbar-inner">
+      <a class="brand" href="/">Certificate Portal</a>
+      <nav>
+        <a class="nav-link" href="/">Student Lookup</a>
+        <a class="nav-link active" href="/admin">Admin Panel</a>
+        <button id="logout-btn" class="btn btn-ghost hidden" type="button">Logout</button>
+      </nav>
+    </div>
+  </header>
+
+  <main class="container main-content">
+    <section id="login-card" class="card narrow-card hidden">
+      <h1>Admin Login</h1>
+      <p class="subtitle">Sign in to generate Certificate IDs, download QR codes, and upload certificates.</p>
+      <form id="login-form" class="stack-form">
+        <label class="field">
+          <span>Admin Password</span>
+          <input id="admin-password" type="password" placeholder="Enter admin password" required />
+        </label>
+        <button type="submit" class="btn btn-primary">Sign In</button>
+      </form>
+      <div id="login-error" class="status error hidden"></div>
+    </section>
+
+    <div id="admin-dashboard" class="hidden">
+      <section class="card">
+        <h1>Step 1: Generate Certificate ID &amp; QR</h1>
+        <p class="subtitle">
+          Enter student details first to generate a unique <code>TXT-</code> ID and scannable QR code. Once you place them on your certificate, upload the file in Step 2 below.
+        </p>
+
+        <form id="create-form" class="grid-form">
+          <label class="field">
+            <span>Student Name *</span>
+            <input id="student-name" name="student_name" type="text" placeholder="e.g. Karthik Raja" required />
+          </label>
+          <label class="field">
+            <span>Course / Program</span>
+            <input id="course-name" name="course_name" type="text" placeholder="e.g. Full Stack Web Development" />
+          </label>
+          <label class="field">
+            <span>Issue Date</span>
+            <input id="issue-date" name="issue_date" type="date" />
+          </label>
+          <label class="field">
+            <span>Public Site URL for QR Code (optional)</span>
+            <input id="public-base-url" type="text" placeholder="e.g. https://certificates.yourdomain.com" />
+          </label>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary" id="generate-btn">Generate Certificate ID &amp; QR</button>
+          </div>
+        </form>
+
+        <div id="create-status" class="status hidden"></div>
+
+        <div id="generated-id-banner" class="id-banner hidden">
+          <div class="qr-details">
+            <small>Generated Certificate ID</small>
+            <strong id="generated-cert-id"></strong>
+            <div class="verify-url-text" id="generated-verify-url"></div>
+            <div class="banner-actions">
+              <button id="copy-id-btn" type="button" class="btn btn-sm btn-secondary">Copy ID</button>
+              <button id="copy-link-btn" type="button" class="btn btn-sm btn-secondary">Copy Verify Link</button>
+              <a id="download-qr-btn" href="#" class="btn btn-sm btn-success" download>Download QR PNG</a>
+            </div>
+          </div>
+          <div class="qr-box">
+            <img id="generated-qr-img" alt="Certificate QR Code" />
+          </div>
+
+          <div class="step2-upload">
+            <h3>Step 2: Upload Certificate File for <code id="upload-target-id"></code></h3>
+            <form id="attach-file-form" class="search-form">
+              <input
+                id="attach-certificate-file"
+                name="certificate_file"
+                type="file"
+                accept=".pdf,.png,.jpg,.jpeg,.webp"
+                required
+              />
+              <button type="submit" class="btn btn-primary" id="attach-upload-btn">Upload Certificate File</button>
+            </form>
+            <div id="attach-status" class="status hidden"></div>
+          </div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="table-header">
+          <h2>Certificates</h2>
+          <input id="table-filter" type="search" placeholder="Filter by ID or student name..." />
+        </div>
+        <input id="replace-file-input" type="file" accept=".pdf,.png,.jpg,.jpeg,.webp" class="hidden" />
+        <div id="table-status" class="status hidden"></div>
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Certificate ID</th>
+                <th>Student Name</th>
+                <th>Course</th>
+                <th>Issue Date</th>
+                <th>File</th>
+                <th>Actions</th>
+              </tr>
+            </thead>
+            <tbody id="cert-table-body"></tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <script src="{{ url_for('static', filename='js/admin.js') }}"></script>
+</body>
+</html>
