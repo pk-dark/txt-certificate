@@ -412,6 +412,9 @@ def init_db(app: Flask) -> None:
         conn.close()
 
 
+# Vercel imports this module and expects a Flask application named ``app``.
+app = create_app()
+
+
 if __name__ == "__main__":
-    application = create_app()
-    application.run(host="127.0.0.1", port=5000, debug=True)
+    app.run(host="127.0.0.1", port=5000, debug=True)
