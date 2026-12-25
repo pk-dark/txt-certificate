@@ -27,8 +27,12 @@ from flask import (
 from werkzeug.utils import secure_filename
 
 BASE_DIR = Path(__file__).resolve().parent
-DEFAULT_DB_PATH = BASE_DIR / "certificates.db"
-DEFAULT_UPLOAD_DIR = BASE_DIR / "uploads"
+# Vercel functions mount the deployment bundle at /var/task as read-only. Its
+# writable scratch space is /tmp; use that only in the serverless runtime and
+# retain project-local storage for local development.
+DATA_DIR = Path("/tmp/certificate-portal") if os.environ.get("VERCEL") else BASE_DIR
+DEFAULT_DB_PATH = DATA_DIR / "certificates.db"
+DEFAULT_UPLOAD_DIR = DATA_DIR / "uploads"
 ALLOWED_EXTENSIONS = {".pdf", ".png", ".jpg", ".jpeg", ".webp"}
 MAX_UPLOAD_BYTES = 16 * 1024 * 1024  # 16 MB
 ID_ALPHABET = string.ascii_uppercase + string.digits
@@ -48,6 +52,7 @@ def create_app(test_config: dict | None = None) -> Flask:
     if test_config:
         app.config.update(test_config)
 
+    Path(app.config["DATABASE"]).parent.mkdir(parents=True, exist_ok=True)
     Path(app.config["UPLOAD_FOLDER"]).mkdir(parents=True, exist_ok=True)
     init_db(app)
 
