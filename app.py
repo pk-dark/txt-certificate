@@ -18,6 +18,7 @@ from flask import (
     abort,
     g,
     jsonify,
+    redirect,
     render_template,
     request,
     send_file,
@@ -25,6 +26,8 @@ from flask import (
     session,
 )
 from werkzeug.utils import secure_filename
+
+from supabase_store import SupabaseDB
 
 BASE_DIR = Path(__file__).resolve().parent
 # Vercel functions mount the deployment bundle at /var/task as read-only. Its
@@ -63,6 +66,10 @@ def create_app(test_config: dict | None = None) -> Flask:
             db.close()
 
     def get_db() -> sqlite3.Connection:
+        if os.environ.get("SUPABASE_URL"):
+            if "db" not in g:
+                g.db = SupabaseDB()
+            return g.db
         if "db" not in g:
             conn = sqlite3.connect(app.config["DATABASE"])
             conn.row_factory = sqlite3.Row
@@ -213,8 +220,15 @@ def create_app(test_config: dict | None = None) -> Flask:
         db = get_db()
         cert_id = generate_unique_cert_id(db)
         stored_filename = f"{cert_id}{ext}"
-        dest_path = Path(app.config["UPLOAD_FOLDER"]) / stored_filename
-        uploaded.save(dest_path)
+        if os.environ.get("SUPABASE_URL"):
+            get_db().upload(
+                stored_filename,
+                uploaded.read(),
+                uploaded.mimetype or "application/octet-stream",
+            )
+        else:
+            dest_path = Path(app.config["UPLOAD_FOLDER"]) / stored_filename
+            uploaded.save(dest_path)
 
         now_iso = datetime.now(timezone.utc).isoformat(timespec="seconds")
         db.execute(
@@ -274,14 +288,24 @@ def create_app(test_config: dict | None = None) -> Flask:
             )
 
         new_stored = f"{normalized_id}{ext}"
-        dest_path = Path(app.config["UPLOAD_FOLDER"]) / new_stored
-        uploaded.save(dest_path)
+        if os.environ.get("SUPABASE_URL"):
+            db.upload(
+                new_stored,
+                uploaded.read(),
+                uploaded.mimetype or "application/octet-stream",
+            )
+        else:
+            dest_path = Path(app.config["UPLOAD_FOLDER"]) / new_stored
+            uploaded.save(dest_path)
 
         old_stored = row["stored_filename"]
         if old_stored and old_stored != new_stored:
-            old_path = Path(app.config["UPLOAD_FOLDER"]) / old_stored
-            if old_path.exists():
-                old_path.unlink()
+            if os.environ.get("SUPABASE_URL"):
+                db.delete_file(old_stored)
+            else:
+                old_path = Path(app.config["UPLOAD_FOLDER"]) / old_stored
+                if old_path.exists():
+                    old_path.unlink()
 
         db.execute(
             """
@@ -349,9 +373,12 @@ def create_app(test_config: dict | None = None) -> Flask:
         if row is None:
             return jsonify({"error": "Certificate not found"}), 404
 
-        file_path = Path(app.config["UPLOAD_FOLDER"]) / row["stored_filename"]
-        if file_path.exists():
-            file_path.unlink()
+        if os.environ.get("SUPABASE_URL"):
+            db.delete_file(row["stored_filename"])
+        else:
+            file_path = Path(app.config["UPLOAD_FOLDER"]) / row["stored_filename"]
+            if file_path.exists():
+                file_path.unlink()
 
         db.execute("DELETE FROM certificates WHERE cert_id = ?", (normalized_id,))
         db.commit()
@@ -381,6 +408,12 @@ def create_app(test_config: dict | None = None) -> Flask:
         ).fetchone()
         if row is None or not row["stored_filename"]:
             abort(404)
+
+        if os.environ.get("SUPABASE_URL"):
+            url = db.public_file_url(row["stored_filename"])
+            if request.args.get("download") == "1":
+                url += "?download=1"
+            return redirect(url)
 
         as_attachment = request.args.get("download") == "1"
         return send_from_directory(
